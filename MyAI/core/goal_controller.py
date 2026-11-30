@@ -294,7 +294,7 @@ def run_goal(
 
             # 取得模型原始反思結果。
             try:
-                last_result = str(handle(prompt, runtime))
+                last_result = str(handle(prompt, runtime, goal_mode=True))
 
             except Exception as exc:
                 last_result = f"Goal Mode 執行錯誤：{exc}"
@@ -384,7 +384,7 @@ def run_goal(
                 else:
                     try:
                         # 沿用原本 pending action 確認流程。
-                        last_result = str(handle("確認", runtime))
+                        last_result = str(handle("確認", runtime, goal_mode=True))
 
                     except Exception as exc:
                         last_result = f"確認執行時發生錯誤：{exc}"
