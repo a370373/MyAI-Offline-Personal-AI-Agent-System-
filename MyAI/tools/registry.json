@@ -39,6 +39,11 @@
             "module": "tools.ute_train",
             "description": "執行 UTE 模型訓練、Adapter 合併、GGUF 轉換、驗證與 MoE Expert 註冊",
             "name": "ute_train"
+        },
+        {
+            "module": "tools.web_search",
+            "description": "搜尋網路資訊並解析標題、網址與摘要",
+            "name": "web_search"
         }
     ]
 }
