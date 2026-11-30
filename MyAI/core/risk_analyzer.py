@@ -1,157 +1,116 @@
+import re
+
+
 def analyze(action):
-
     if not isinstance(action, dict):
-
         return {
             "level": "HIGH",
-            "reason": "未知操作格式"
+            "reason": "未知操作格式",
         }
 
+    tool = action.get("tool")
+    command = str(action.get("command", ""))
 
-    tool = action.get(
-        "tool"
-    )
-
-    command = action.get(
-        "command",
-        ""
-    )
-
-
-    # ====================
-    # Browser 舊格式相容
-    # ====================
-
+    # 舊版 Browser command 格式相容。
     if tool == "browser" and command:
+        lower_command = command.lower()
 
-        open_words = [
-            "open",
-            "打開",
-            "開啟"
-        ]
+        if lower_command.startswith("open"):
+            action["action"] = "open"
+            action["url"] = command[4:].strip()
+        elif lower_command.startswith("打開"):
+            action["action"] = "open"
+            action["url"] = command[2:].strip()
+        elif lower_command.startswith("開啟"):
+            action["action"] = "open"
+            action["url"] = command[2:].strip()
 
-        for word in open_words:
-
-            if command.startswith(word):
-
-                action["action"] = "open"
-
-                action["url"] = command[
-                    len(word):
-                ].strip()
-
-                break
-
-
-
-    # ====================
-    # 低風險工具
-    # ====================
-
-    if tool in [
+    # 明確低風險工具。Browser 不可在這裡提前放行。
+    if tool in {
         "system_info",
         "current_time",
         "file_manager",
         "project_scanner",
         "knowledge_search",
-        "browser"
-    ]:
-
+    }:
         return {
             "level": "LOW",
-            "reason": "安全查詢操作"
+            "reason": "安全查詢操作",
         }
 
-
-
-    # ====================
-    # Browser
-    # ====================
-
+    # Browser 必須依實際操作判斷。
     if tool == "browser":
+        action_name = str(action.get("action", "")).lower()
 
-        action_name = action.get(
-            "action",
-            ""
-        )
-
-
-        if action_name in [
+        if action_name in {
             "open",
+            "wait",
+            "find_element",
+            "analyze_dom",
             "read",
-            "search"
-        ]:
-
+            "search",
+        }:
             return {
                 "level": "LOW",
-                "reason": "瀏覽查詢操作"
+                "reason": "瀏覽查詢操作",
             }
 
-
-        if action_name in [
+        if action_name in {
             "click",
-            "type"
-        ]:
-
+            "click_element",
+            "type",
+            "submit",
+        }:
             return {
                 "level": "MEDIUM",
-                "reason": "瀏覽器互動操作"
+                "reason": "瀏覽器互動操作需要確認",
             }
 
-
         return {
             "level": "MEDIUM",
-            "reason": "瀏覽器操作需要確認"
+            "reason": "未知或未分類的瀏覽器操作需要確認",
         }
-
-
-
-    # ====================
-    # Shell
-    # ====================
 
     if tool == "shell":
+        normalized = command.strip().lower()
 
-        dangerous = [
-            "rm ",
-            "delete",
-            "chmod",
-            "pkg install",
-            "apt install"
+        dangerous_patterns = [
+            r"(^|[;&|]\s*)rm(\s|$)",
+            r"\bdelete\b",
+            r"\bchmod\b",
+            r"\bchown\b",
+            r"\bmkfs\b",
+            r"\bfdisk\b",
+            r"\bdd\s+",
+            r"\bsudo\b",
+            r"\bsu\s",
+            r"\bshutdown\b",
+            r"\breboot\b",
+            r"\bapt\s+install\b",
+            r"\bpkg\s+install\b",
+            r"\bcurl\b.*\|\s*(sh|bash)",
+            r"\bwget\b.*\|\s*(sh|bash)",
         ]
 
-
-        for word in dangerous:
-
-            if word in command:
-
+        for pattern in dangerous_patterns:
+            if re.search(pattern, normalized):
                 return {
                     "level": "HIGH",
-                    "reason": f"危險指令:{word}"
+                    "reason": f"危險 Shell 指令：{pattern}",
                 }
 
-
         return {
             "level": "MEDIUM",
-            "reason": "Shell操作需要確認"
+            "reason": "Shell 操作需要使用者確認",
         }
-
-
-
-    # ====================
-    # Memory
-    # ====================
 
     if tool == "memory":
-
         return {
             "level": "MEDIUM",
-            "reason": "修改長期記憶"
+            "reason": "修改長期記憶需要確認",
         }
-
-
 
     return {
         "level": "MEDIUM",
-        "reason": "未知工具"
+        "reason": "未知工具需要確認",
     }
